@@ -1,0 +1,9 @@
+# Puzzle inputs are personal and shouldn't be shared (per AoC's request)
+inputs/*
+!inputs/.gitkeep
+
+# Go build artifacts
+/bin/
+*.test
+*.out
+.idea
