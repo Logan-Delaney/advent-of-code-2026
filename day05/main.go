@@ -18,11 +18,17 @@ func main() {
 
 type op func(int) int
 
-func part1(buttons []string) int {
+func must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+
+func parseOps(buttons []string) []op {
 	var ops []op
 	for _, button := range buttons {
 		button = strings.Trim(button, "[]")
-		buttonLength := len(button)
 		switch {
 		case button[0] == 'b':
 			ops = append(ops,
@@ -31,20 +37,12 @@ func part1(buttons []string) int {
 					if len(s) == 1 {
 						return 0
 					}
-					s = s[0 : len(s)-1]
-					n, err := strconv.Atoi(s)
-					if err != nil {
-						panic(err)
-					}
-					return n
+					return must(strconv.Atoi(s[0 : len(s)-1]))
 				},
 			)
 
 		case button[0] == '*':
-			factor, err := strconv.Atoi(button[1:buttonLength])
-			if err != nil {
-				panic(err)
-			}
+			factor := must(strconv.Atoi(button[1:]))
 			ops = append(ops,
 				func(n int) int {
 					return n * factor
@@ -52,10 +50,7 @@ func part1(buttons []string) int {
 			)
 
 		case button[0] == '/':
-			divisor, err := strconv.Atoi(button[1:buttonLength])
-			if err != nil {
-				panic(err)
-			}
+			divisor := must(strconv.Atoi(button[1:]))
 			ops = append(ops,
 				func(n int) int {
 					return n / divisor
@@ -67,42 +62,30 @@ func part1(buttons []string) int {
 			ops = append(ops,
 				func(n int) int {
 					s := strconv.Itoa(n)
-					s = strings.ReplaceAll(s, a, b)
-					n, err := strconv.Atoi(s)
-					if err != nil {
-						panic(err)
-					}
-					return n
+					return must(strconv.Atoi(strings.ReplaceAll(s, a, b)))
 				},
 			)
 
 		case button[0] == 'o':
 			ops = append(ops,
 				func(n int) int {
-					s := strconv.FormatInt(int64(n), 8)
-					n, err := strconv.Atoi(s)
-					if err != nil {
-						panic(err)
-					}
-					return n
+					return must(strconv.Atoi(strconv.FormatInt(int64(n), 8)))
 				},
 			)
 
 		case len(button) == 1:
 			ops = append(ops,
 				func(n int) int {
-					s := strconv.Itoa(n)
-					s += string(button[0])
-					n, err := strconv.Atoi(s)
-					if err != nil {
-						panic(err)
-					}
-					return n
+					s := strconv.Itoa(n) + string(button[0])
+					return must(strconv.Atoi(s))
 				},
 			)
 		}
 	}
+	return ops
+}
 
+func threePresses(ops []op) map[int]bool {
 	results := map[int]bool{}
 	for _, op := range ops {
 		results[op(0)] = true
@@ -113,13 +96,19 @@ func part1(buttons []string) int {
 			}
 		}
 	}
+	return results
+}
 
+func sum(results map[int]bool) int {
 	total := 0
 	for result := range results {
 		total += result
 	}
-
 	return total
+}
+
+func part1(buttons []string) int {
+	return sum(threePresses(parseOps(buttons)))
 }
 
 func runAllOps(resultsLength int, results map[int]bool, ops []op) map[int]bool {
@@ -139,105 +128,7 @@ func runAllOps(resultsLength int, results map[int]bool, ops []op) map[int]bool {
 }
 
 func part2(buttons []string) int {
-	var ops []op
-	for _, button := range buttons {
-		button = strings.Trim(button, "[]")
-		buttonLength := len(button)
-		switch {
-		case button[0] == 'b':
-			ops = append(ops,
-				func(n int) int {
-					s := strconv.Itoa(n)
-					if len(s) == 1 {
-						return 0
-					}
-					s = s[0 : len(s)-1]
-					n, err := strconv.Atoi(s)
-					if err != nil {
-						panic(err)
-					}
-					return n
-				},
-			)
-
-		case button[0] == '*':
-			factor, err := strconv.Atoi(button[1:buttonLength])
-			if err != nil {
-				panic(err)
-			}
-			ops = append(ops,
-				func(n int) int {
-					return n * factor
-				},
-			)
-
-		case button[0] == '/':
-			divisor, err := strconv.Atoi(button[1:buttonLength])
-			if err != nil {
-				panic(err)
-			}
-			ops = append(ops,
-				func(n int) int {
-					return n / divisor
-				},
-			)
-
-		case strings.Contains(button, "->"):
-			a, b, _ := strings.Cut(button, "->")
-			ops = append(ops,
-				func(n int) int {
-					s := strconv.Itoa(n)
-					s = strings.ReplaceAll(s, a, b)
-					n, err := strconv.Atoi(s)
-					if err != nil {
-						panic(err)
-					}
-					return n
-				},
-			)
-
-		case button[0] == 'o':
-			ops = append(ops,
-				func(n int) int {
-					s := strconv.FormatInt(int64(n), 8)
-					n, err := strconv.Atoi(s)
-					if err != nil {
-						panic(err)
-					}
-					return n
-				},
-			)
-
-		case len(button) == 1:
-			ops = append(ops,
-				func(n int) int {
-					s := strconv.Itoa(n)
-					s += string(button[0])
-					n, err := strconv.Atoi(s)
-					if err != nil {
-						panic(err)
-					}
-					return n
-				},
-			)
-		}
-	}
-
-	results := map[int]bool{}
-	for _, op := range ops {
-		results[op(0)] = true
-		for _, op2 := range ops {
-			results[op(op2(0))] = true
-			for _, op3 := range ops {
-				results[op(op2(op3(0)))] = true
-			}
-		}
-	}
-
-	finalResults := runAllOps(len(results), results, ops)
-	total := 0
-	for result := range finalResults {
-		total += result
-	}
-	return total
+	ops := parseOps(buttons)
+	results := threePresses(ops)
+	return sum(runAllOps(len(results), results, ops))
 }
