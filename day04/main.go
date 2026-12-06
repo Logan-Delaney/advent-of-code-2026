@@ -69,8 +69,8 @@ func part2(input []string) int {
 	if uniqueCount == 0 {
 		totalInstructionCount += 1
 	}
+outer:
 	for i := uniqueCount; i <= len(joined); i++ {
-		chunksMatch := true
 		var chunks []string
 		for start := 0; start < len(joined); start += i {
 			end := min(start+i, len(joined))
@@ -81,15 +81,13 @@ func part2(input []string) int {
 			for n := j + 1; n < len(chunks); n++ {
 				for m := 0; m < len(chunks[n]); m++ {
 					if chunk[m] != chunks[n][m] && chunk[m] != '?' && chunks[n][m] != '?' {
-						chunksMatch = false
+						continue outer
 					}
 				}
 			}
 		}
-		if chunksMatch {
-			totalInstructionCount += i
-			break
-		}
+		totalInstructionCount += i
+		break
 	}
 	return totalInstructionCount
 }
